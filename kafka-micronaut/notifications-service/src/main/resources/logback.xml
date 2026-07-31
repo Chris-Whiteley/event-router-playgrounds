@@ -1,11 +1,18 @@
 <configuration>
+    <property name="ROOT_LOG_LEVEL" value="${ROOT_LOG_LEVEL:-INFO}"/>
+    <property name="EVENT_ROUTER_LOG_LEVEL" value="${EVENT_ROUTER_LOG_LEVEL:-INFO}"/>
+    <property name="KAFKA_LOG_LEVEL" value="${KAFKA_LOG_LEVEL:-WARN}"/>
+
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
 
-    <root level="INFO">
+    <logger name="io.github.chriswhiteley" level="${EVENT_ROUTER_LOG_LEVEL}"/>
+    <logger name="org.apache.kafka" level="${KAFKA_LOG_LEVEL}"/>
+
+    <root level="${ROOT_LOG_LEVEL}">
         <appender-ref ref="STDOUT"/>
     </root>
 </configuration>

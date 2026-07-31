@@ -13,6 +13,30 @@ This playground exercises Event Router using Micronaut and Kafka.
 
 `shared-events` contains event contracts used by the applications.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Tester["Manual test client"]
+    Orders["Orders Service<br/>commerce.uk<br/>HTTP 8081"]
+    Notifications["Notifications Service<br/>commerce.uk<br/>HTTP 8082"]
+    Kafka[("Kafka<br/>localhost:9092")]
+
+    Tester -->|"POST /orders/demo"| Orders
+    Tester -->|"GET /notifications/status"| Notifications
+    Notifications -->|"Announces ORDER_PLACED capability"| Kafka
+    Kafka -->|"Capability registration"| Orders
+    Orders -->|"Routes ORDER_PLACED"| Kafka
+    Kafka -->|"Delivers event"| Notifications
+```
+
+Orders handles `ORDER_PLACED` locally. Notifications declares the same event as
+a global handler, so its capability is announced through Kafka and dynamically
+registered by Orders as a remote route.
+
+For a complete verification of local dispatch, late service discovery, and
+cross-service delivery, follow the [manual testing guide](MANUAL-TESTING.md).
+
 ## Intended implementation order
 
 1. Start Kafka.
