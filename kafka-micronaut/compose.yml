@@ -1,0 +1,11 @@
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: event-router-kafka
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+volumes:
+  kafka-data:

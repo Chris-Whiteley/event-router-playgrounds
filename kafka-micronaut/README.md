@@ -23,3 +23,38 @@ This playground exercises Event Router using Micronaut and Kafka.
 6. Add `audit-service` to prove parent/child routing.
 7. Restart services and observe registration-state reconstruction.
 8. Later, run multiple instances of a service to examine discovery subscriptions.
+
+## Local infrastructure
+
+Start the single-node Kafka development broker from this directory:
+
+```shell
+docker compose up -d
+docker compose ps
+```
+
+Stop it without deleting its data:
+
+```shell
+docker compose down
+```
+
+The playground uses the official Apache Kafka 3.9.1 image and exposes the broker
+on `localhost:9092`.
+
+## Run the orders service
+
+First install the sibling `messaging` and `event-router` projects into the local
+Maven repository. Then, from the repository root:
+
+```shell
+./mvnw -pl kafka-micronaut/orders-service -am package
+./mvnw -pl kafka-micronaut/orders-service exec:java
+```
+
+Dispatch an order event:
+
+```shell
+curl -X POST http://localhost:8081/orders/demo
+curl http://localhost:8081/orders/status
+```

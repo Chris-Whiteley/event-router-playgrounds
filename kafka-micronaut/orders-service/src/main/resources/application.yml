@@ -4,6 +4,10 @@ micronaut:
   server:
     port: 8081
 
+logger:
+  levels:
+    io.github.chriswhiteley: DEBUG
+
 event-router:
   service:
     id: orders-service
