@@ -58,3 +58,23 @@ Dispatch an order event:
 curl -X POST http://localhost:8081/orders/demo
 curl http://localhost:8081/orders/status
 ```
+
+## Run the notifications service
+
+In a second terminal, from the repository root:
+
+```shell
+./mvnw -pl kafka-micronaut/notifications-service -am package
+./mvnw -pl kafka-micronaut/notifications-service exec:java
+```
+
+The service announces that it handles `ORDER_PLACED` globally. Once Orders has
+consumed that announcement, dispatch another demo order and inspect both sides:
+
+```shell
+curl -X POST http://localhost:8081/orders/demo
+curl http://localhost:8082/notifications/status
+```
+
+The Orders response should list `notifications-service` under `remoteServices`,
+and Notifications should report the same order ID with an incremented count.
