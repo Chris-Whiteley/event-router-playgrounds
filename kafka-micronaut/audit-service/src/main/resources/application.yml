@@ -1,0 +1,14 @@
+micronaut:
+  application:
+    name: audit-service
+  server:
+    port: 8084
+
+event-router:
+  service:
+    id: audit-service
+    domain: commerce
+  kafka:
+    bootstrap-servers: localhost:9092
+    extra-properties:
+      auto.offset.reset: earliest

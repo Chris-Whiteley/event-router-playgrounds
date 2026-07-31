@@ -1,0 +1,14 @@
+micronaut:
+  application:
+    name: billing-us-service
+  server:
+    port: 8083
+
+event-router:
+  service:
+    id: billing-us-service
+    domain: commerce.us
+  kafka:
+    bootstrap-servers: localhost:9092
+    extra-properties:
+      auto.offset.reset: earliest

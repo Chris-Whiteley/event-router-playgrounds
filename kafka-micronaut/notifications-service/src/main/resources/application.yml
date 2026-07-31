@@ -1,0 +1,14 @@
+micronaut:
+  application:
+    name: notifications-service
+  server:
+    port: 8082
+
+event-router:
+  service:
+    id: notifications-service
+    domain: commerce.uk
+  kafka:
+    bootstrap-servers: localhost:9092
+    extra-properties:
+      auto.offset.reset: earliest

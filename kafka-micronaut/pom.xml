@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.chriswhiteley</groupId>
+        <artifactId>event-router-playgrounds</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>event-router-kafka-micronaut-playground</artifactId>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>shared-events</module>
+        <module>orders-service</module>
+        <module>notifications-service</module>
+        <module>billing-us-service</module>
+        <module>audit-service</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <event-router.version>1.0.0</event-router.version>
+        <micronaut.version>4.2.1</micronaut.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.micronaut.platform</groupId>
+                <artifactId>micronaut-platform</artifactId>
+                <version>${micronaut.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.chriswhiteley</groupId>
+                <artifactId>shared-events</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.chriswhiteley</groupId>
+                <artifactId>event-router-kafka-micronaut</artifactId>
+                <version>${event-router.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

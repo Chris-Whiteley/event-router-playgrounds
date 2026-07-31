@@ -1,0 +1,14 @@
+micronaut:
+  application:
+    name: orders-service
+  server:
+    port: 8081
+
+event-router:
+  service:
+    id: orders-service
+    domain: commerce.uk
+  kafka:
+    bootstrap-servers: localhost:9092
+    extra-properties:
+      auto.offset.reset: earliest
