@@ -14,6 +14,7 @@ sequenceDiagram
     participant Kafka
     participant Notifications
     participant BillingUS
+    participant Audit
 
     Tester->>Orders: Start service
     Tester->>Orders: POST /orders/demo
@@ -43,11 +44,24 @@ sequenceDiagram
     Orders->>Kafka: Send event only to Notifications
     Tester->>BillingUS: GET /billing/status
     BillingUS-->>Tester: handledCount remains zero
+
+    Tester->>Audit: Start service in parent commerce domain
+    Audit->>Kafka: Announce global ORDER_PLACED handler
+    Kafka->>Orders: Deliver capability announcement
+    Orders->>Orders: Register Audit as a remote handler
+
+    Tester->>Orders: POST /orders/demo
+    Orders->>Kafka: Send event to Notifications and Audit
+    Kafka->>Audit: Deliver ORDER_PLACED
+    Audit->>Audit: Invoke annotated global handler
+    Tester->>Audit: GET /audit/status
+    Audit-->>Tester: Count, order ID, and source service
 ```
 
 Orders and Notifications use the `commerce.uk` domain. Billing US uses the
-sibling `commerce.us` domain. The applications listen on ports `8081`, `8082`,
-and `8083` respectively, and Kafka is exposed on `9092`.
+sibling `commerce.us` domain, while Audit uses their parent `commerce` domain.
+The applications listen on ports `8081` through `8084` respectively, and Kafka
+is exposed on `9092`.
 
 ## Prerequisites
 
@@ -85,12 +99,12 @@ The `event-router-kafka` container should report `Up`, with port `9092` exposed.
 
 ```shell
 ./mvnw \
-  -pl kafka-micronaut/orders-service,kafka-micronaut/notifications-service,kafka-micronaut/billing-us-service \
+  -pl kafka-micronaut/orders-service,kafka-micronaut/notifications-service,kafka-micronaut/billing-us-service,kafka-micronaut/audit-service \
   -am clean package
 ```
 
 The reactor summary should show `SUCCESS` for `shared-events`, `orders-service`,
-`notifications-service`, and `billing-us-service`.
+`notifications-service`, `billing-us-service`, and `audit-service`.
 
 ## 3. Start Orders first
 
@@ -230,6 +244,61 @@ order ID, while Billing US must still report:
 This proves that a capability announcement can be observed without becoming a
 route when the remote service is outside the sender's domain branch.
 
+## 8. Verify parent-domain fan-out
+
+Open a fourth application terminal in the repository root and start Audit:
+
+```shell
+./mvnw -pl kafka-micronaut/audit-service exec:java
+```
+
+Wait for Micronaut to report that the server is running on port `8084`. Audit
+announces that it handles `ORDER_PLACED` globally from the parent `commerce`
+domain. Orders in `commerce.uk` should register Audit because parent and child
+domains belong to the same branch.
+
+Confirm the initial Audit state:
+
+```shell
+curl -sS http://localhost:8084/audit/status
+```
+
+Expected response:
+
+```json
+{
+  "handledCount": 0
+}
+```
+
+After Orders consumes the Audit capability announcement, dispatch another order
+and inspect all three remote services:
+
+```shell
+curl -sS -X POST http://localhost:8081/orders/demo
+curl -sS http://localhost:8082/notifications/status
+curl -sS http://localhost:8083/billing/status
+curl -sS http://localhost:8084/audit/status
+```
+
+The Orders response should list exactly the two permitted destinations:
+
+```json
+{
+  "event": "ORDER_PLACED",
+  "orderId": "<generated-order-id>",
+  "localEndpoints": ["OrderEventHandler..."],
+  "remoteServices": ["audit-service", "notifications-service"]
+}
+```
+
+Notifications and Audit should both report the same generated order ID and
+`orders-service` as the source. Billing US must remain unchanged with a handled
+count of zero.
+
+This single dispatch proves same-domain routing, child-to-parent routing,
+sibling-domain isolation, and fan-out to multiple remote services.
+
 ## Logging levels
 
 The playground defaults are intended to keep the routing behaviour visible:
@@ -264,7 +333,7 @@ EVENT_ROUTER_LOG_LEVEL=DEBUG KAFKA_LOG_LEVEL=INFO \
 `ROOT_LOG_LEVEL` can also override the default root level, although this is
 rarely necessary for the manual scenario.
 
-## 8. Stop the applications and Kafka
+## 9. Stop the applications and Kafka
 
 Stop each Micronaut application with `Ctrl+C` in its terminal.
 
@@ -296,7 +365,7 @@ running.
 Reinstall the sibling `messaging` and `event-router` repositories, followed by a
 playground build with `-am` as shown above.
 
-### Port 8081 or 8082 is already in use
+### Port already in use
 
 Stop the earlier application process before restarting the corresponding service.
 
