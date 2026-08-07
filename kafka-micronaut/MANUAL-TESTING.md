@@ -3,7 +3,7 @@
 This guide is a repeatable manual acceptance test for the Event Router Kafka
 Micronaut playground. It verifies annotation discovery, local dispatch, service
 capability announcements, late discovery, Kafka delivery, payload serialization,
-and source-service identity.
+source-service identity, sibling isolation, and bidirectional parent/child routing.
 
 ## Scenario
 
@@ -56,6 +56,20 @@ sequenceDiagram
     Audit->>Audit: Invoke annotated global handler
     Tester->>Audit: GET /audit/status
     Audit-->>Tester: Count, order ID, and source service
+
+    Notifications->>Kafka: Announce global AUDIT_REQUESTED handler
+    BillingUS->>Kafka: Announce global AUDIT_REQUESTED handler
+    Kafka->>Audit: Deliver capability announcements
+    Audit->>Audit: Register both child services as remote handlers
+
+    Tester->>Audit: POST /audit/requests
+    Audit->>Kafka: Send AUDIT_REQUESTED to both child domains
+    Kafka->>Notifications: Deliver AUDIT_REQUESTED
+    Kafka->>BillingUS: Deliver AUDIT_REQUESTED
+    Tester->>Notifications: GET /notifications/status
+    Tester->>BillingUS: GET /billing/status
+    Notifications-->>Tester: Matching request ID and audit-service source
+    BillingUS-->>Tester: Matching request ID and audit-service source
 ```
 
 Orders and Notifications use the `commerce.uk` domain. Billing US uses the
@@ -244,7 +258,7 @@ order ID, while Billing US must still report:
 This proves that a capability announcement can be observed without becoming a
 route when the remote service is outside the sender's domain branch.
 
-## 8. Verify parent-domain fan-out
+## 8. Verify child-to-parent routing
 
 Open a fourth application terminal in the repository root and start Audit:
 
@@ -296,8 +310,50 @@ Notifications and Audit should both report the same generated order ID and
 `orders-service` as the source. Billing US must remain unchanged with a handled
 count of zero.
 
-This single dispatch proves same-domain routing, child-to-parent routing,
-sibling-domain isolation, and fan-out to multiple remote services.
+This dispatch proves same-domain routing, child-to-parent routing,
+sibling-domain isolation, and fan-out to multiple permitted destinations.
+
+## 9. Verify parent-to-children fan-out
+
+Notifications and Billing US both announce global `AUDIT_REQUESTED` handlers.
+Because Audit belongs to their common parent `commerce` domain, it should create
+routes into both the `commerce.uk` and `commerce.us` child branches. Allow a few
+seconds for Audit to consume both capability announcements, then publish an
+audit request:
+
+```shell
+curl -sS -X POST http://localhost:8084/audit/requests
+```
+
+Expected response shape:
+
+```json
+{
+  "event": "AUDIT_REQUESTED",
+  "requestId": "<generated-request-id>",
+  "remoteServices": ["billing-us-service", "notifications-service"]
+}
+```
+
+There is no local Audit handler for this event, so an empty `localEndpoints`
+value may be omitted from the response.
+
+Inspect both child services:
+
+```shell
+curl -sS http://localhost:8082/notifications/status
+curl -sS http://localhost:8083/billing/status
+```
+
+Both responses should report an `auditRequestHandledCount` of at least one,
+the same generated value under `lastAuditRequestId`, and `audit-service` under
+`lastAuditRequestSourceService`. Billing's order `handledCount` should still be
+zero: it received the audit request from the parent, not the order event from
+its `commerce.uk` sibling.
+
+This proves genuine parent-to-children fan-out across both regional branches.
+It does not weaken sibling isolation: the allowed route originates at their
+common parent domain.
 
 ## Logging levels
 
@@ -333,7 +389,7 @@ EVENT_ROUTER_LOG_LEVEL=DEBUG KAFKA_LOG_LEVEL=INFO \
 `ROOT_LOG_LEVEL` can also override the default root level, although this is
 rarely necessary for the manual scenario.
 
-## 9. Stop the applications and Kafka
+## 10. Stop the applications and Kafka
 
 Stop each Micronaut application with `Ctrl+C` in its terminal.
 

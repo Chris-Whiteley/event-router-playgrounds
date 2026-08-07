@@ -21,6 +21,9 @@ public class NotificationsController {
         status.put("handledCount", eventHandler.handledCount());
         status.put("lastOrderId", eventHandler.lastOrderId());
         status.put("lastSourceService", eventHandler.lastSourceService());
+        status.put("auditRequestHandledCount", eventHandler.auditRequestHandledCount());
+        status.put("lastAuditRequestId", eventHandler.lastAuditRequestId());
+        status.put("lastAuditRequestSourceService", eventHandler.lastAuditRequestSourceService());
         return status;
     }
 }

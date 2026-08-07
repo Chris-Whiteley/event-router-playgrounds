@@ -7,9 +7,9 @@ This playground exercises Event Router using Micronaut and Kafka.
 | Application | Domain | Initial purpose |
 |---|---|---|
 | `orders-service` | `commerce.uk` | Publishes order events and handles a local event |
-| `notifications-service` | `commerce.uk` | Handles order events in the same domain branch |
-| `billing-us-service` | `commerce.us` | Demonstrates sibling-domain isolation |
-| `audit-service` | `commerce` | Demonstrates parent/child domain routing |
+| `notifications-service` | `commerce.uk` | Handles orders and company-wide audit requests |
+| `billing-us-service` | `commerce.us` | Demonstrates sibling isolation and receives parent requests |
+| `audit-service` | `commerce` | Receives child events and fans audit requests out to child domains |
 
 `shared-events` contains event contracts used by the applications.
 
@@ -27,15 +27,18 @@ flowchart LR
     Tester -->|"POST /orders/demo"| Orders
     Tester -->|"GET /notifications/status"| Notifications
     Tester -->|"GET /billing/status"| Billing
-    Tester -->|"GET /audit/status"| Audit
-    Notifications -->|"Announces ORDER_PLACED capability"| Kafka
-    Billing -->|"Announces ORDER_PLACED capability"| Kafka
+    Tester -->|"POST /audit/requests"| Audit
+    Notifications -->|"Announces ORDER_PLACED and AUDIT_REQUESTED"| Kafka
+    Billing -->|"Announces ORDER_PLACED and AUDIT_REQUESTED"| Kafka
     Audit -->|"Announces ORDER_PLACED capability"| Kafka
     Kafka -->|"Capability registration"| Orders
     Orders -->|"Routes ORDER_PLACED"| Kafka
     Kafka -->|"Delivers event"| Notifications
     Kafka -->|"Delivers event"| Audit
     Orders -. "No sibling-domain route" .-> Billing
+    Audit -->|"Routes AUDIT_REQUESTED"| Kafka
+    Kafka -->|"Delivers audit request"| Notifications
+    Kafka -->|"Delivers audit request"| Billing
 ```
 
 Orders handles `ORDER_PLACED` locally. Notifications declares the same event as
@@ -50,6 +53,11 @@ Audit declares the same global handler in the parent `commerce` domain. Because
 `commerce` and `commerce.uk` are in the same domain branch, Orders creates a
 route to Audit and sends each order event to both Notifications and Audit.
 
+Notifications and Billing US also declare global `AUDIT_REQUESTED` handlers.
+When Audit publishes that event from `commerce`, the parent domain can route it
+down into both the `commerce.uk` and `commerce.us` child branches. This provides
+a genuine parent-to-children fan-out while preserving direct sibling isolation.
+
 For a complete verification of local dispatch, late service discovery, and
 cross-service delivery, follow the [manual testing guide](MANUAL-TESTING.md).
 
@@ -60,9 +68,10 @@ cross-service delivery, follow the [manual testing guide](MANUAL-TESTING.md).
 3. Prove remote dispatch from orders to notifications.
 4. Start services in different orders and observe handler discovery.
 5. Add `billing-us-service` to prove sibling isolation.
-6. Add `audit-service` to prove parent/child routing.
-7. Restart services and observe registration-state reconstruction.
-8. Later, run multiple instances of a service to examine discovery subscriptions.
+6. Add `audit-service` to prove child-to-parent routing.
+7. Publish an audit request to prove parent-to-children fan-out.
+8. Restart services and observe registration-state reconstruction.
+9. Later, run multiple instances of a service to examine discovery subscriptions.
 
 ## Local infrastructure
 
@@ -160,3 +169,15 @@ curl http://localhost:8084/audit/status
 
 Orders should list Notifications and Audit under `remoteServices`. Both should
 report the dispatched order ID, while Billing US should remain at zero.
+
+Now publish a company-wide audit request from the parent domain:
+
+```shell
+curl -X POST http://localhost:8084/audit/requests
+curl http://localhost:8082/notifications/status
+curl http://localhost:8083/billing/status
+```
+
+The Audit response should list Notifications and Billing US under
+`remoteServices`. Their status responses should contain the same audit request
+ID and identify `audit-service` as its source.
