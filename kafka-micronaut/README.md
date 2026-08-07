@@ -38,9 +38,9 @@ Orders handles `ORDER_PLACED` locally. Notifications declares the same event as
 a global handler, so its capability is announced through Kafka and dynamically
 registered by Orders as a remote route.
 
-Billing US also declares `ORDER_PLACED` globally, but its `commerce.us` domain is
-a sibling of `commerce.uk`. Orders can observe the announcement without creating
-a route to Billing US, proving that sibling domains remain isolated.
+Billing US announces that it handles `ORDER_PLACED`. However, because
+`commerce.us` and `commerce.uk` are sibling domains, Orders does not create a
+route to Billing US and no order events are sent to it.
 
 For a complete verification of local dispatch, late service discovery, and
 cross-service delivery, follow the [manual testing guide](MANUAL-TESTING.md).

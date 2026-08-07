@@ -81,7 +81,7 @@ docker compose -f kafka-micronaut/compose.yml ps
 
 The `event-router-kafka` container should report `Up`, with port `9092` exposed.
 
-## 2. Build the two applications
+## 2. Build the applications
 
 ```shell
 ./mvnw \
