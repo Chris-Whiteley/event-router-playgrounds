@@ -20,19 +20,27 @@ flowchart LR
     Tester["Manual test client"]
     Orders["Orders Service<br/>commerce.uk<br/>HTTP 8081"]
     Notifications["Notifications Service<br/>commerce.uk<br/>HTTP 8082"]
+    Billing["Billing US Service<br/>commerce.us<br/>HTTP 8083"]
     Kafka[("Kafka<br/>localhost:9092")]
 
     Tester -->|"POST /orders/demo"| Orders
     Tester -->|"GET /notifications/status"| Notifications
+    Tester -->|"GET /billing/status"| Billing
     Notifications -->|"Announces ORDER_PLACED capability"| Kafka
+    Billing -->|"Announces ORDER_PLACED capability"| Kafka
     Kafka -->|"Capability registration"| Orders
     Orders -->|"Routes ORDER_PLACED"| Kafka
     Kafka -->|"Delivers event"| Notifications
+    Orders -. "No sibling-domain route" .-> Billing
 ```
 
 Orders handles `ORDER_PLACED` locally. Notifications declares the same event as
 a global handler, so its capability is announced through Kafka and dynamically
 registered by Orders as a remote route.
+
+Billing US also declares `ORDER_PLACED` globally, but its `commerce.us` domain is
+a sibling of `commerce.uk`. Orders can observe the announcement without creating
+a route to Billing US, proving that sibling domains remain isolated.
 
 For a complete verification of local dispatch, late service discovery, and
 cross-service delivery, follow the [manual testing guide](MANUAL-TESTING.md).
@@ -102,3 +110,23 @@ curl http://localhost:8082/notifications/status
 
 The Orders response should list `notifications-service` under `remoteServices`,
 and Notifications should report the same order ID with an incremented count.
+
+## Run the Billing US service
+
+In a third application terminal, from the repository root:
+
+```shell
+./mvnw -pl kafka-micronaut/billing-us-service -am package
+./mvnw -pl kafka-micronaut/billing-us-service exec:java
+```
+
+Billing US announces the same global event capability from the sibling
+`commerce.us` domain. Dispatch another order and inspect its status:
+
+```shell
+curl -X POST http://localhost:8081/orders/demo
+curl http://localhost:8083/billing/status
+```
+
+Orders should continue to list Notifications but not Billing US under
+`remoteServices`, and Billing US should retain a handled count of zero.

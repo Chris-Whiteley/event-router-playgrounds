@@ -13,6 +13,7 @@ sequenceDiagram
     participant Orders
     participant Kafka
     participant Notifications
+    participant BillingUS
 
     Tester->>Orders: Start service
     Tester->>Orders: POST /orders/demo
@@ -32,10 +33,21 @@ sequenceDiagram
 
     Tester->>Notifications: GET /notifications/status
     Notifications-->>Tester: Count, order ID, and source service
+
+    Tester->>BillingUS: Start service in commerce.us
+    BillingUS->>Kafka: Announce global ORDER_PLACED handler
+    Kafka->>Orders: Deliver capability announcement
+    Note over Orders,BillingUS: No route is registered between sibling domains
+
+    Tester->>Orders: POST /orders/demo
+    Orders->>Kafka: Send event only to Notifications
+    Tester->>BillingUS: GET /billing/status
+    BillingUS-->>Tester: handledCount remains zero
 ```
 
-Both applications use the `commerce.uk` domain. Orders listens on port `8081`,
-Notifications listens on `8082`, and Kafka is exposed on `9092`.
+Orders and Notifications use the `commerce.uk` domain. Billing US uses the
+sibling `commerce.us` domain. The applications listen on ports `8081`, `8082`,
+and `8083` respectively, and Kafka is exposed on `9092`.
 
 ## Prerequisites
 
@@ -73,12 +85,12 @@ The `event-router-kafka` container should report `Up`, with port `9092` exposed.
 
 ```shell
 ./mvnw \
-  -pl kafka-micronaut/orders-service,kafka-micronaut/notifications-service \
+  -pl kafka-micronaut/orders-service,kafka-micronaut/notifications-service,kafka-micronaut/billing-us-service \
   -am clean package
 ```
 
 The reactor summary should show `SUCCESS` for `shared-events`, `orders-service`,
-and `notifications-service`.
+`notifications-service`, and `billing-us-service`.
 
 ## 3. Start Orders first
 
@@ -170,6 +182,54 @@ If `remoteServices` is absent, wait a few seconds and dispatch a new order. An
 event sent before capability discovery is deliberately not buffered for a route
 that the sending service does not yet know about.
 
+## 7. Verify sibling-domain isolation
+
+Open a third application terminal in the repository root and start Billing US:
+
+```shell
+./mvnw -pl kafka-micronaut/billing-us-service exec:java
+```
+
+Wait for Micronaut to report that the server is running on port `8083`. Billing
+US announces that it handles `ORDER_PLACED` globally from `commerce.us`. Orders
+will consume that announcement, but it must not create a route between the
+sibling `commerce.uk` and `commerce.us` domains.
+
+Confirm the initial Billing US state:
+
+```shell
+curl -sS http://localhost:8083/billing/status
+```
+
+Expected response:
+
+```json
+{
+  "handledCount": 0
+}
+```
+
+Dispatch another order and inspect both remote services:
+
+```shell
+curl -sS -X POST http://localhost:8081/orders/demo
+curl -sS http://localhost:8082/notifications/status
+curl -sS http://localhost:8083/billing/status
+```
+
+The Orders response should list `notifications-service` but not
+`billing-us-service` under `remoteServices`. Notifications should report the new
+order ID, while Billing US must still report:
+
+```json
+{
+  "handledCount": 0
+}
+```
+
+This proves that a capability announcement can be observed without becoming a
+route when the remote service is outside the sender's domain branch.
+
 ## Logging levels
 
 The playground defaults are intended to keep the routing behaviour visible:
@@ -204,7 +264,7 @@ EVENT_ROUTER_LOG_LEVEL=DEBUG KAFKA_LOG_LEVEL=INFO \
 `ROOT_LOG_LEVEL` can also override the default root level, although this is
 rarely necessary for the manual scenario.
 
-## 7. Stop the applications and Kafka
+## 8. Stop the applications and Kafka
 
 Stop each Micronaut application with `Ctrl+C` in its terminal.
 
