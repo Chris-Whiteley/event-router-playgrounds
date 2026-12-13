@@ -17,3 +17,7 @@ graphql-domain-router:
     enabled: true
   schema-version: v1
   refresh-interval: 3s
+
+# GraphQL distinguishes explicit null data/fields from absent keys.
+jackson:
+  serialization-inclusion: ALWAYS
