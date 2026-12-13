@@ -11,5 +11,6 @@
 
     <modules>
         <module>kafka-micronaut</module>
+        <module>graphql-kafka-micronaut</module>
     </modules>
 </project>

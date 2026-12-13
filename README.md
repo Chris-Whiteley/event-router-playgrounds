@@ -15,6 +15,7 @@ The video and its release notes are also available from the
 ## Playgrounds
 
 - [`kafka-micronaut`](kafka-micronaut) - Micronaut applications connected by Kafka
+- [`graphql-kafka-micronaut`](graphql-kafka-micronaut) - GraphQL Commerce and network-monitoring queries through an HTTP gateway and headless Kafka providers
 
 ## Repository structure
 

@@ -1,0 +1,21 @@
+micronaut:
+  application:
+    name: graphql-demo-provider
+demo:
+  scenario: ${DEMO_SCENARIO:commerce}
+  region: ${DEMO_REGION:UK}
+event-router:
+  service:
+    id: ${DEMO_SERVICE_ID:graphql-commerce-uk}
+    domain: ${DEMO_DOMAIN:commerce.uk}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    extra-properties:
+      auto.offset.reset: earliest
+graphql-domain-router:
+  enabled: true
+  client:
+    enabled: false
+  schema-version: v1
+  refresh-interval: 3s
+  lease: 15s

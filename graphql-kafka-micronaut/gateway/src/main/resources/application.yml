@@ -1,0 +1,19 @@
+micronaut:
+  application:
+    name: graphql-demo-gateway
+  server:
+    port: ${GATEWAY_PORT:8085}
+event-router:
+  service:
+    id: ${DEMO_SERVICE_ID:graphql-commerce-gateway}
+    domain: ${DEMO_DOMAIN:commerce}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    extra-properties:
+      auto.offset.reset: earliest
+graphql-domain-router:
+  enabled: true
+  client:
+    enabled: true
+  schema-version: v1
+  refresh-interval: 3s
