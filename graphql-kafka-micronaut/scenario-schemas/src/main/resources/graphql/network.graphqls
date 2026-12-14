@@ -1,0 +1,21 @@
+enum DeviceStatus {
+    ONLINE
+    OFFLINE
+}
+
+type Device {
+    id: ID!
+    hostname: String!
+    address: String!
+    status: DeviceStatus!
+    lastSeen: String!
+}
+
+type Query {
+    devices(
+        status: DeviceStatus
+        failIn: String
+        delayIn: String
+        delayMillis: Int = 0
+    ): [Device!]!
+}

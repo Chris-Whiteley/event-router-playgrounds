@@ -1,0 +1,15 @@
+type Customer {
+    id: ID!
+    name: String!
+    country: String!
+}
+
+type Query {
+    customerSearch(
+        term: String!
+        limit: Int = 10
+        failIn: String
+        delayIn: String
+        delayMillis: Int = 0
+    ): [Customer!]!
+}

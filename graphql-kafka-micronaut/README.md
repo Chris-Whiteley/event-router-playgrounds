@@ -98,9 +98,41 @@ the unrelated network domain.
 
 ## Modules and API
 
-- scenario-schemas: shared sample executable schemas and data.
+- scenario-schemas: SDL resources, schema assembly, resolver classes and sample business services.
 - gateway: HTTP adapter using GraphQlClient; GET /providers and POST /queries.
 - provider: executable GraphQL engine plus advertiser/server, without HTTP.
+
+### Application structure to copy
+
+Each provider exposes one executable GraphQL schema. It may be assembled from
+several SDL files and backed by many resolver and business service classes. The
+current adapter expects a single GraphQL bean per provider application.
+
+Both demonstrations follow this structure:
+
+| Responsibility | Commerce | Network monitoring |
+| --- | --- | --- |
+| SDL in scenario-schemas resources | graphql/commerce.graphqls | graphql/network.graphqls |
+| Schema assembly and field wiring | CommerceSchema | NetworkSchema |
+| GraphQL argument adapters | CustomerResolvers | DeviceResolvers |
+| Business logic/sample data | CustomerService | DeviceService |
+| Micronaut application wiring in provider | CommerceGraphQlFactory | NetworkGraphQlFactory |
+
+The application factory injects services into resolvers, then supplies the assembled
+GraphQL engine as a singleton bean. Only the factory matching demo.scenario is
+active. There is one engine, not one engine per resolver. Our integration discovers
+that engine and advertises its complete schema and supported root fields.
+
+The shared scenario-schemas module is framework-neutral. Resolvers accept
+DataFetchingEnvironment and delegate to ordinary Java services. Services have no
+GraphQL or Event Router dependencies and can call repositories in a real application.
+DemoBehaviour contains only the deliberate failure/delay controls for manual tests.
+
+SDL is read through classpath streams, so the same resources work in an IDE and
+inside a packaged JAR. SchemaResources fails startup clearly if a resource is
+missing. Larger applications can merge multiple loaded TypeDefinitionRegistry
+objects before creating their single executable schema. Keep schema types and
+resolver wiring consistent; the GraphQL engine validates the assembled contract.
 
 POST /queries accepts query, variables, operationName, domain and timeoutMillis
 (default 3000). It returns an aggregate with requestId, results and failureCode.
