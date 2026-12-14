@@ -12,6 +12,12 @@ routing rules, sibling isolation, and parent-to-children fan-out.
 The video and its release notes are also available from the
 [`demo-v1` release](https://github.com/Chris-Whiteley/event-router-playgrounds/releases/tag/demo-v1).
 
+## Getting started
+
+Copy the [minimal GraphQL starter](graphql-starter) for a small client/provider
+application with resource-based SDL, separate resolvers and services, and Kafka
+transport. It builds independently of this repository parent.
+
 ## Playgrounds
 
 - [`kafka-micronaut`](kafka-micronaut) - Micronaut applications connected by Kafka

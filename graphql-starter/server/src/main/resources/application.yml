@@ -1,0 +1,17 @@
+micronaut:
+  application:
+    name: graphql-starter-server
+event-router:
+  service:
+    id: starter-server-uk
+    domain: starter.uk
+  kafka:
+    bootstrap-servers: localhost:9092
+graphql-domain-router:
+  enabled: true
+  refresh-interval: 3s
+  lease: 15s
+  client:
+    enabled: false
+starter:
+  region: UK

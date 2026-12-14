@@ -1,0 +1,19 @@
+micronaut:
+  application:
+    name: graphql-starter-client
+  server:
+    port: 8087
+event-router:
+  service:
+    id: starter-client
+    domain: starter
+  kafka:
+    bootstrap-servers: localhost:9092
+graphql-domain-router:
+  enabled: true
+  refresh-interval: 3s
+  lease: 15s
+  client:
+    enabled: true
+jackson:
+  serialization-inclusion: ALWAYS
