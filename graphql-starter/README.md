@@ -77,6 +77,19 @@ The actual body wraps this GraphQL response in a results list with requestId,
 provider identity and status. /greet is a small custom aggregation endpoint, not a
 standard GraphQL-over-HTTP endpoint. /providers is also starter application code.
 
+To run the opt-in live smoke test after Kafka, the provider, and the client are
+running, execute this from the starter directory:
+
+```bash
+python3 scripts/smoke-test.py
+```
+
+It polls `/providers` for `starter-server-uk` with `ready: true` for up to 45
+seconds, then verifies the `/greet?name=Chris` result from `starter.uk`. It exits
+non-zero with a failure message if discovery or any response check fails. This
+script is not part of the Maven test lifecycle; the normal Maven tests do not
+start Docker or require Kafka.
+
 An empty name (/greet?name=) deliberately exercises service validation. Expect a
 COMPLETED GraphQL response with errors and data:null. Calling before discovery
 may return an empty results list with failureCode NO_PROVIDER. Client defaults
