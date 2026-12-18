@@ -1,6 +1,7 @@
 package example.server;
 
 import graphql.ExecutionInput;
+import graphql.ExceptionWhileDataFetching;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,10 +21,17 @@ class GreetingSchemaTest {
         var validation = engine().execute("{greeting}");
         assertFalse(validation.getErrors().isEmpty());
         assertFalse(validation.isDataPresent());
-        var execution = engine().execute(ExecutionInput.newExecutionInput()
-                .query("query($name:String!){greeting(name:$name)}").variables(Map.of("name", "")).build());
-        assertFalse(execution.getErrors().isEmpty());
-        assertTrue(execution.isDataPresent());
-        assertNull(execution.getData());
+        for (var blankName : new String[]{"", "   "}) {
+            var execution = engine().execute(ExecutionInput.newExecutionInput()
+                    .query("query($name:String!){greeting(name:$name)}")
+                    .variables(Map.of("name", blankName)).build());
+            assertFalse(execution.getErrors().isEmpty());
+            assertTrue(execution.isDataPresent());
+            var error = execution.getErrors().getFirst();
+            assertInstanceOf(ExceptionWhileDataFetching.class, error);
+            assertInstanceOf(IllegalArgumentException.class, ((ExceptionWhileDataFetching) error).getException());
+            assertEquals("Name must not be blank", ((ExceptionWhileDataFetching) error).getException().getMessage());
+            assertNull(execution.getData());
+        }
     }
 }
